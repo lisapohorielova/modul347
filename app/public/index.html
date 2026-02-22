@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Todo App</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <div class="container">
+
+    <header>
+      <img src="img/todo-banner.png" alt="Todo Banner" class="banner">
+      <h1>Meine Todo App</h1>
+      <p>Organisiere deinen Alltag einfach & modern</p>
+    </header>
+
+    <section class="card">
+      <form id="todoForm">
+        <input id="todoInput" placeholder="Neues Todo eingeben..." autocomplete="off" />
+        <button type="submit">➕ Hinzufügen</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <ul id="todoList"></ul>
+    </section>
+
+    <div id="status" class="status"></div>
+
+  </div>
+
+  <script>
+    const listEl = document.getElementById("todoList");
+    const statusEl = document.getElementById("status");
+    const formEl = document.getElementById("todoForm");
+    const inputEl = document.getElementById("todoInput");
+
+    function setStatus(msg) {
+      statusEl.textContent = msg || "";
+    }
+
+    async function loadTodos() {
+      listEl.innerHTML = "<li>Lade...</li>";
+      try {
+        const res = await fetch("/todos");
+        const todos = await res.json();
+        listEl.innerHTML = "";
+
+        if (todos.length === 0) {
+          listEl.innerHTML = "<li class='empty'>Noch keine Todos</li>";
+          return;
+        }
+
+        for (const t of todos) {
+          const li = document.createElement("li");
+          li.className = "todo-item";
+          li.innerHTML = `
+            <div>
+              <span class="todo-text">${escapeHtml(t.text)}</span>
+              <div class="meta">📅 ${new Date(t.created_at).toLocaleString()}</div>
+            </div>
+          `;
+          listEl.appendChild(li);
+        }
+      } catch (e) {
+        setStatus("Fehler beim Laden.");
+      }
+    }
+
+    formEl.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const text = inputEl.value.trim();
+      if (!text) return;
+
+      try {
+        await fetch("/todos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ text })
+        });
+
+        inputEl.value = "";
+        loadTodos();
+      } catch {
+        setStatus("Fehler beim Speichern.");
+      }
+    });
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, c => ({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+      }[c]));
+    }
+
+    loadTodos();
+  </script>
+
+</body>
+</html>
