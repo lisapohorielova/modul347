@@ -1,6 +1,7 @@
 services:
   web:
     image: yelyzavetapohorielova/todo-web:v2
+    restart: unless-stopped
     ports:
       - "3000:3000"
     environment:
